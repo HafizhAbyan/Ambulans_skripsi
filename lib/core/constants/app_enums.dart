@@ -76,6 +76,13 @@ enum RequestStatus {
       this == RequestStatus.completed ||
       this == RequestStatus.rejected ||
       this == RequestStatus.cancelled;
+
+  RequestStatus? get nextDriverStatus => switch (this) {
+        RequestStatus.assigned => RequestStatus.onPickup,
+        RequestStatus.onPickup => RequestStatus.inTransit,
+        RequestStatus.inTransit => RequestStatus.completed,
+        _ => null,
+      };
 }
 
 enum AiPriorityLevel {

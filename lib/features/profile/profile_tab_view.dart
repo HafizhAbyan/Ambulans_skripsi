@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/constants/app_enums.dart';
 import '../auth/auth_provider.dart';
 
 class ProfileTabView extends StatelessWidget {
@@ -199,6 +200,19 @@ class ProfileTabView extends StatelessWidget {
                       icon: Icons.apartment_outlined,
                       label: 'Gedung & Lantai',
                       value: '${ward.building} • ${ward.floor}',
+                    ),
+                  ],
+                  if (user.role == UserRole.driver) ...[
+                    _ProfileDetailRow(
+                      icon: Icons.directions_car_outlined,
+                      label: 'Status Kesiapan',
+                      value:
+                          user.isAvailable ? 'Siap Bertugas' : 'Tidak Bertugas',
+                    ),
+                    _ProfileDetailRow(
+                      icon: Icons.route_outlined,
+                      label: 'Total Trip Hari Ini',
+                      value: '${user.todayTripCount} trip',
                     ),
                   ],
                   const SizedBox(height: 6),

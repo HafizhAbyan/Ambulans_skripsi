@@ -45,6 +45,18 @@ abstract class RequestRepository {
 
   Future<AmbulanceRequest> refreshAiRecommendation(String requestId);
 
+  Future<AmbulanceRequest> updateDriverTaskStatus({
+    required String requestId,
+    required String driverId,
+    required RequestStatus nextStatus,
+    String? completionNotes,
+  });
+
+  Future<AppUser> updateDriverAvailability({
+    required String driverId,
+    required bool isAvailable,
+  });
+
   Ward? findWardById(String? wardId);
 
   AppUser? findUserById(String? userId);
@@ -279,6 +291,93 @@ class MockRequestRepository implements RequestRepository {
 
     final updated = existing.copyWith(aiRecommendation: recommendation);
     dataSource.requests[reqIndex] = updated;
+    return updated;
+  }
+
+  @override
+  Future<AmbulanceRequest> updateDriverTaskStatus({
+    required String requestId,
+    required String driverId,
+    required RequestStatus nextStatus,
+    String? completionNotes,
+  }) async {
+    final reqIndex =
+        dataSource.requests.indexWhere((request) => request.id == requestId);
+    if (reqIndex == -1) {
+      throw StateError('Tugas ambulans tidak ditemukan.');
+    }
+
+    final existing = dataSource.requests[reqIndex];
+    if (existing.driverId != driverId) {
+      throw StateError(
+        'Anda tidak memiliki akses untuk memperbarui tugas ini.',
+      );
+    }
+
+    if (existing.status.nextDriverStatus != nextStatus) {
+      throw StateError(
+        'Transisi status dari "${existing.status.label}" ke "${nextStatus.label}" tidak valid.',
+      );
+    }
+
+    if (nextStatus == RequestStatus.completed) {
+      final trimmedNotes = completionNotes?.trim() ?? '';
+      if (trimmedNotes.isEmpty) {
+        throw ArgumentError(
+          'Catatan penyelesaian wajib diisi sebelum menyelesaikan tugas.',
+        );
+      }
+
+      final completedRequest = existing.copyWith(
+        status: RequestStatus.completed,
+        completedAt: DateTime.now(),
+        completionNotes: trimmedNotes,
+      );
+      dataSource.requests[reqIndex] = completedRequest;
+
+      if (existing.unitId != null) {
+        final unitIndex =
+            dataSource.units.indexWhere((unit) => unit.id == existing.unitId);
+        if (unitIndex != -1) {
+          final unit = dataSource.units[unitIndex];
+          final hasOtherActiveTask = dataSource.requests.any(
+            (r) =>
+                r.id != existing.id &&
+                r.unitId == existing.unitId &&
+                r.status.isChatOpen,
+          );
+          if (unit.status == AmbulanceUnitStatus.inUse && !hasOtherActiveTask) {
+            dataSource.units[unitIndex] = unit.copyWith(
+              status: AmbulanceUnitStatus.available,
+            );
+          }
+        }
+      }
+
+      return completedRequest;
+    }
+
+    final updated = existing.copyWith(status: nextStatus);
+    dataSource.requests[reqIndex] = updated;
+    return updated;
+  }
+
+  @override
+  Future<AppUser> updateDriverAvailability({
+    required String driverId,
+    required bool isAvailable,
+  }) async {
+    final userIndex = dataSource.users.indexWhere(
+      (user) => user.id == driverId && user.role == UserRole.driver,
+    );
+    if (userIndex == -1) {
+      throw StateError('Akun supir tidak ditemukan.');
+    }
+
+    final updated = dataSource.users[userIndex].copyWith(
+      isAvailable: isAvailable,
+    );
+    dataSource.users[userIndex] = updated;
     return updated;
   }
 

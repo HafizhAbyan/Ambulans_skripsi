@@ -53,6 +53,16 @@ class AuthProvider extends ChangeNotifier {
     return null;
   }
 
+  void refreshCurrentUser() {
+    final current = _currentUser;
+    if (current == null) return;
+    final latest = dataSource.findUserById(current.id);
+    if (latest != null) {
+      _currentUser = latest;
+      notifyListeners();
+    }
+  }
+
   void logout() {
     _currentUser = null;
     _errorMessage = null;

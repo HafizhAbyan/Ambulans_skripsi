@@ -13,6 +13,7 @@ import 'features/admin/admin_provider.dart';
 import 'features/auth/auth_provider.dart';
 import 'features/auth/login_screen.dart';
 import 'features/driver/driver_home_screen.dart';
+import 'features/driver/driver_task_provider.dart';
 import 'features/nurse/nurse_home_screen.dart';
 import 'features/nurse/nurse_request_provider.dart';
 
@@ -59,6 +60,12 @@ class RsudAmbulanceApp extends StatelessWidget {
           create: (context) => AdminProvider(
             requestRepository: context.read<RequestRepository>(),
             adminRepository: context.read<AdminRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider<DriverTaskProvider>(
+          create: (context) => DriverTaskProvider(
+            requestRepository: context.read<RequestRepository>(),
+            chatRepository: context.read<ChatRepository>(),
           ),
         ),
       ],
