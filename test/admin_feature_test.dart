@@ -220,8 +220,14 @@ void main() {
         }
 
         // 1. Login as Admin
-        await tester.tap(find.text('Admin'));
-        await tester.pump();
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Username / NIP'),
+          'admin_rsud',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Kata Sandi'),
+          '123456',
+        );
         await tester.tap(find.text('Masuk'));
         await tester.pumpAndSettle();
 

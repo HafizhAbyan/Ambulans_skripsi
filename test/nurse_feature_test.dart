@@ -157,8 +157,14 @@ void main() {
         }
 
         // 1. Login as Nurse
-        await tester.tap(find.text('Perawat'));
-        await tester.pump();
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Username / NIP'),
+          'perawat_melati',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Kata Sandi'),
+          '123456',
+        );
         await tester.tap(find.text('Masuk'));
         await tester.pumpAndSettle();
 

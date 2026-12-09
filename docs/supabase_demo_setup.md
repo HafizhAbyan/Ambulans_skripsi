@@ -63,7 +63,7 @@ Disarankan menyiapkan **2 APK** (atau menginstal keduanya jika berbeda package/p
 ## 3. Panduan Singkat Pembimbing di Lokasi Event
 
 ### Akun Demo Siap Pakai (Sandi Semua Akun: `123456`)
-Di layar Login tersedia tombol *quick-fill* untuk mempercepat demo:
+Masukkan username dan kata sandi secara manual pada form Login:
 - **Perawat:** `perawat_melati` (Ns. Siti Rahmawati — Bangsal Melati)
 - **Admin:** `admin_rsud` (Bapak Hendra — Admin Dispatcher)
 - **Supir:** `supir_budi` (Budi Santoso) atau `supir_agus`

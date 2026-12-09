@@ -32,11 +32,6 @@ class _LoginScreenState extends State<LoginScreen> {
         );
   }
 
-  void _fillDemoCredentials(String username) {
-    _usernameController.text = username;
-    _passwordController.text = '123456';
-  }
-
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
@@ -170,52 +165,6 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             )
                           : const Text('Masuk'),
-                    ),
-                    const SizedBox(height: 24),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              config.isSupabaseConfigured
-                                  ? 'Akun Demo Cloud (sandi: 123456)'
-                                  : 'Akun Demo Mock API (sandi: 123456)',
-                              style: theme.textTheme.labelLarge,
-                            ),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                ActionChip(
-                                  label: const Text('Perawat'),
-                                  onPressed: auth.isLoading
-                                      ? null
-                                      : () => _fillDemoCredentials(
-                                            'perawat_melati',
-                                          ),
-                                ),
-                                ActionChip(
-                                  label: const Text('Admin'),
-                                  onPressed: auth.isLoading
-                                      ? null
-                                      : () =>
-                                          _fillDemoCredentials('admin_rsud'),
-                                ),
-                                ActionChip(
-                                  label: const Text('Supir'),
-                                  onPressed: auth.isLoading
-                                      ? null
-                                      : () =>
-                                          _fillDemoCredentials('supir_budi'),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
                     ),
                   ],
                 ),

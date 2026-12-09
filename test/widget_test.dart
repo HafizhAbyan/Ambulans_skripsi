@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:rsud_ambulance_app/core/constants/app_enums.dart';
@@ -15,8 +16,14 @@ void main() {
     expect(find.text('RSUD Ambulans Monitor'), findsOneWidget);
     expect(find.text('Masuk'), findsOneWidget);
 
-    await tester.tap(find.text('Admin'));
-    await tester.pump();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Username / NIP'),
+      'admin_rsud',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Kata Sandi'),
+      '123456',
+    );
     await tester.tap(find.text('Masuk'));
     await tester.pumpAndSettle();
 

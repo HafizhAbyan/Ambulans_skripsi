@@ -180,8 +180,14 @@ void main() {
         }
 
         // 1. Login as Driver (supir_budi)
-        await tester.tap(find.text('Supir'));
-        await tester.pump();
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Username / NIP'),
+          'supir_budi',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Kata Sandi'),
+          '123456',
+        );
         await tester.tap(find.text('Masuk'));
         await tester.pumpAndSettle();
 
