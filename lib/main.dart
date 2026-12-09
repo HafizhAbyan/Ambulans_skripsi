@@ -1,12 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'core/config/app_config.dart';
+import 'core/config/demo_control_service.dart';
 import 'core/constants/app_enums.dart';
 import 'core/theme/app_theme.dart';
 import 'data/datasources/mock_data_source.dart';
+import 'data/datasources/supabase_data_source.dart';
 import 'data/repositories/admin_repository.dart';
+import 'data/repositories/auth_repository.dart';
 import 'data/repositories/chat_repository.dart';
 import 'data/repositories/request_repository.dart';
+import 'data/repositories/supabase_admin_repository.dart';
+import 'data/repositories/supabase_auth_repository.dart';
+import 'data/repositories/supabase_chat_repository.dart';
+import 'data/repositories/supabase_request_repository.dart';
 import 'data/services/ai_dispatch_service.dart';
 import 'features/admin/admin_home_screen.dart';
 import 'features/admin/admin_provider.dart';
@@ -18,37 +26,90 @@ import 'features/nurse/nurse_home_screen.dart';
 import 'features/nurse/nurse_request_provider.dart';
 
 void main() {
+  final config = AppConfig.fromEnvironment();
+  if (config.isSupabaseConfigured) {
+    final supabaseDataSource = SupabaseDataSource(
+      supabaseUrl: config.supabaseUrl,
+      supabaseAnonKey: config.supabaseAnonKey,
+    )..startRealtime();
+    runApp(
+      RsudAmbulanceApp(
+        config: config,
+        supabaseDataSource: supabaseDataSource,
+      ),
+    );
+    return;
+  }
+
   final mockDataSource = MockDataSource();
-  runApp(RsudAmbulanceApp(dataSource: mockDataSource));
+  runApp(
+    RsudAmbulanceApp(
+      config: config,
+      dataSource: mockDataSource,
+    ),
+  );
 }
 
 class RsudAmbulanceApp extends StatelessWidget {
-  const RsudAmbulanceApp({super.key, required this.dataSource});
+  const RsudAmbulanceApp({
+    super.key,
+    this.dataSource,
+    this.supabaseDataSource,
+    this.config = const AppConfig.mock(),
+  });
 
-  final MockDataSource dataSource;
+  final MockDataSource? dataSource;
+  final SupabaseDataSource? supabaseDataSource;
+  final AppConfig config;
 
   @override
   Widget build(BuildContext context) {
+    final useSupabase =
+        supabaseDataSource != null && config.isSupabaseConfigured;
+    final aiDispatchService = RuleBasedAiDispatchService();
+
+    late final AuthRepository authRepository;
+    late final RequestRepository requestRepository;
+    late final ChatRepository chatRepository;
+    late final AdminRepository adminRepository;
+    late final DemoControlService demoControlService;
+
+    if (useSupabase) {
+      final remote = supabaseDataSource!;
+      authRepository = SupabaseAuthRepository(dataSource: remote);
+      requestRepository = SupabaseRequestRepository(
+        dataSource: remote,
+        aiDispatchService: aiDispatchService,
+      );
+      chatRepository = SupabaseChatRepository(dataSource: remote);
+      adminRepository = SupabaseAdminRepository(dataSource: remote);
+      demoControlService = DemoControlService(
+        onResetDemoData: remote.resetDemoData,
+        tableChanges: remote.tableChanges,
+      );
+    } else {
+      final local = dataSource ?? MockDataSource();
+      authRepository = MockAuthRepository(dataSource: local);
+      requestRepository = MockRequestRepository(
+        dataSource: local,
+        aiDispatchService: aiDispatchService,
+      );
+      chatRepository = MockChatRepository(dataSource: local);
+      adminRepository = MockAdminRepository(dataSource: local);
+      demoControlService = const DemoControlService();
+    }
+
     return MultiProvider(
       providers: [
-        Provider<MockDataSource>.value(value: dataSource),
-        Provider<AiDispatchService>(
-          create: (_) => RuleBasedAiDispatchService(),
-        ),
-        Provider<RequestRepository>(
-          create: (context) => MockRequestRepository(
-            dataSource: dataSource,
-            aiDispatchService: context.read<AiDispatchService>(),
-          ),
-        ),
-        Provider<ChatRepository>(
-          create: (_) => MockChatRepository(dataSource: dataSource),
-        ),
-        Provider<AdminRepository>(
-          create: (_) => MockAdminRepository(dataSource: dataSource),
-        ),
+        Provider<AppConfig>.value(value: config),
+        Provider<DemoControlService>.value(value: demoControlService),
+        Provider<AiDispatchService>.value(value: aiDispatchService),
+        Provider<AuthRepository>.value(value: authRepository),
+        Provider<RequestRepository>.value(value: requestRepository),
+        Provider<ChatRepository>.value(value: chatRepository),
+        Provider<AdminRepository>.value(value: adminRepository),
         ChangeNotifierProvider<AuthProvider>(
-          create: (_) => AuthProvider(dataSource: dataSource),
+          create: (_) => AuthProvider(authRepository: authRepository),
         ),
         ChangeNotifierProvider<NurseRequestProvider>(
           create: (context) => NurseRequestProvider(

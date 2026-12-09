@@ -105,22 +105,22 @@ void main() {
   group('AuthProvider changePassword', () {
     test(
       'validates current password and updates credentials for subsequent login',
-      () {
+      () async {
         final dataSource = MockDataSource();
         final auth = AuthProvider(dataSource: dataSource);
 
         expect(
-          auth.login(username: 'perawat_melati', password: '123456'),
+          await auth.login(username: 'perawat_melati', password: '123456'),
           isTrue,
         );
 
-        final wrongCurrent = auth.changePassword(
+        final wrongCurrent = await auth.changePassword(
           currentPassword: 'salah',
           newPassword: 'passwordBaru',
         );
         expect(wrongCurrent, isNotNull);
 
-        final success = auth.changePassword(
+        final success = await auth.changePassword(
           currentPassword: '123456',
           newPassword: 'passwordBaru',
         );
@@ -128,11 +128,11 @@ void main() {
 
         auth.logout();
         expect(
-          auth.login(username: 'perawat_melati', password: '123456'),
+          await auth.login(username: 'perawat_melati', password: '123456'),
           isFalse,
         );
         expect(
-          auth.login(username: 'perawat_melati', password: 'passwordBaru'),
+          await auth.login(username: 'perawat_melati', password: 'passwordBaru'),
           isTrue,
         );
       },

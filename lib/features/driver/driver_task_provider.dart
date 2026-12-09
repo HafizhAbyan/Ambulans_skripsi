@@ -199,17 +199,24 @@ class DriverTaskProvider extends ChangeNotifier {
     _latestMessagesByRequestId = await chatRepository.getLatestMessages(taskIds);
   }
 
-  Future<void> loadTasks(String driverId) async {
-    _isLoading = true;
-    _errorMessage = null;
-    notifyListeners();
+  Future<void> loadTasks(String driverId, {bool silent = false}) async {
+    if (!silent) {
+      _isLoading = true;
+      _errorMessage = null;
+      notifyListeners();
+    }
 
     try {
       await _syncTasksAndPreviews(driverId);
+      if (silent) _errorMessage = null;
     } catch (e) {
-      _errorMessage = 'Gagal memuat daftar tugas: $e';
+      if (!silent) {
+        _errorMessage = 'Gagal memuat daftar tugas: $e';
+      }
     } finally {
-      _isLoading = false;
+      if (!silent) {
+        _isLoading = false;
+      }
       notifyListeners();
     }
   }

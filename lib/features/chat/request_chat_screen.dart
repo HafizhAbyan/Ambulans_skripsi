@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/config/demo_control_service.dart';
 import '../../core/constants/app_enums.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/status_styles.dart';
@@ -53,9 +56,29 @@ class _RequestChatView extends StatefulWidget {
 class _RequestChatViewState extends State<_RequestChatView> {
   final _messageController = TextEditingController();
   final _scrollController = ScrollController();
+  StreamSubscription<String>? _realtimeSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _realtimeSubscription =
+          context.read<DemoControlService>().tableChanges.listen((table) {
+        if (!mounted) return;
+        if (table == 'chat_messages') {
+          context.read<ChatProvider>().loadMessages(
+                widget.request.id,
+                silent: true,
+              );
+        }
+      });
+    });
+  }
 
   @override
   void dispose() {
+    _realtimeSubscription?.cancel();
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();

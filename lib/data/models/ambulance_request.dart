@@ -46,6 +46,67 @@ class AmbulanceRequest {
   final DateTime? assignedAt;
   final DateTime? completedAt;
 
+  factory AmbulanceRequest.fromJson(Map<String, dynamic> json) {
+    final rawAi = json['ai_recommendation'];
+    final aiMap = rawAi is Map<String, dynamic>
+        ? rawAi
+        : rawAi is Map
+            ? Map<String, dynamic>.from(rawAi)
+            : null;
+
+    return AmbulanceRequest(
+      id: json['id'] as String,
+      requestCode: json['request_code'] as String,
+      wardId: json['ward_id'] as String,
+      nurseId: json['nurse_id'] as String,
+      adminId: json['admin_id'] as String?,
+      driverId: json['driver_id'] as String?,
+      unitId: json['unit_id'] as String?,
+      serviceCategory:
+          ServiceCategory.fromApiValue(json['service_category'] as String),
+      patientRefCode: json['patient_ref_code'] as String,
+      destinationAddress: json['destination_address'] as String,
+      mapsReferUrl: json['maps_refer_url'] as String?,
+      notes: (json['notes'] as String?) ?? '',
+      aiRecommendation:
+          aiMap != null ? AiDispatchRecommendation.fromJson(aiMap) : null,
+      status: RequestStatus.fromApiValue(json['status'] as String),
+      rejectionReason: json['rejection_reason'] as String?,
+      completionNotes: json['completion_notes'] as String?,
+      createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
+      assignedAt: json['assigned_at'] != null
+          ? DateTime.parse(json['assigned_at'] as String).toLocal()
+          : null,
+      completedAt: json['completed_at'] != null
+          ? DateTime.parse(json['completed_at'] as String).toLocal()
+          : null,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'request_code': requestCode,
+      'ward_id': wardId,
+      'nurse_id': nurseId,
+      'admin_id': adminId,
+      'driver_id': driverId,
+      'unit_id': unitId,
+      'service_category': serviceCategory.apiValue,
+      'patient_ref_code': patientRefCode,
+      'destination_address': destinationAddress,
+      'maps_refer_url': mapsReferUrl,
+      'notes': notes,
+      'ai_recommendation': aiRecommendation?.toJson(),
+      'status': status.apiValue,
+      'rejection_reason': rejectionReason,
+      'completion_notes': completionNotes,
+      'created_at': createdAt.toUtc().toIso8601String(),
+      'assigned_at': assignedAt?.toUtc().toIso8601String(),
+      'completed_at': completedAt?.toUtc().toIso8601String(),
+    };
+  }
+
   AmbulanceRequest copyWith({
     String? adminId,
     String? driverId,

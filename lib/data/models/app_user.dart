@@ -21,6 +21,32 @@ class AppUser {
   final bool isActive;
   final int todayTripCount;
 
+  factory AppUser.fromJson(Map<String, dynamic> json) {
+    return AppUser(
+      id: json['id'] as String,
+      username: json['username'] as String,
+      fullName: json['full_name'] as String,
+      role: UserRole.fromApiValue(json['role'] as String),
+      wardId: json['ward_id'] as String?,
+      isAvailable: (json['is_available'] as bool?) ?? true,
+      isActive: (json['is_active'] as bool?) ?? true,
+      todayTripCount: (json['today_trip_count'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'username': username,
+      'full_name': fullName,
+      'role': role.apiValue,
+      'ward_id': wardId,
+      'is_available': isAvailable,
+      'is_active': isActive,
+      'today_trip_count': todayTripCount,
+    };
+  }
+
   AppUser copyWith({
     String? username,
     String? fullName,

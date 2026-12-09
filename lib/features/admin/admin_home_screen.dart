@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/config/demo_control_service.dart';
 import '../../data/models/ambulance_request.dart';
 import '../profile/profile_tab_view.dart';
 import 'admin_provider.dart';
@@ -18,6 +21,7 @@ class AdminHomeScreen extends StatefulWidget {
 
 class _AdminHomeScreenState extends State<AdminHomeScreen> {
   int _currentIndex = 0;
+  StreamSubscription<String>? _realtimeSubscription;
 
   @override
   void initState() {
@@ -25,11 +29,27 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _reloadAll();
+      _realtimeSubscription =
+          context.read<DemoControlService>().tableChanges.listen((table) {
+        if (!mounted) return;
+        if (table == 'ambulance_requests' ||
+            table == 'users' ||
+            table == 'wards' ||
+            table == 'ambulance_units') {
+          _reloadAll(silent: true);
+        }
+      });
     });
   }
 
-  Future<void> _reloadAll() async {
-    await context.read<AdminProvider>().loadAll();
+  @override
+  void dispose() {
+    _realtimeSubscription?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _reloadAll({bool silent = false}) async {
+    await context.read<AdminProvider>().loadAll(silent: silent);
   }
 
   void _openOperationsWithStatus(AdminRequestStatusFilter filter) {

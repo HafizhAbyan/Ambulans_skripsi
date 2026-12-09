@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/config/demo_control_service.dart';
 import '../../core/utils/maps_launcher.dart';
 import '../../data/models/ambulance_request.dart';
 import '../auth/auth_provider.dart';
@@ -21,6 +24,7 @@ class DriverHomeScreen extends StatefulWidget {
 
 class _DriverHomeScreenState extends State<DriverHomeScreen> {
   int _currentIndex = 0;
+  StreamSubscription<String>? _realtimeSubscription;
 
   @override
   void initState() {
@@ -28,13 +32,36 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _reloadTasks();
+      _realtimeSubscription =
+          context.read<DemoControlService>().tableChanges.listen((table) {
+        if (!mounted) return;
+        if (table == 'ambulance_requests' ||
+            table == 'chat_messages' ||
+            table == 'users' ||
+            table == 'wards' ||
+            table == 'ambulance_units') {
+          _reloadTasks(silent: true);
+          if (table == 'users') {
+            context.read<AuthProvider>().refreshCurrentUser();
+          }
+        }
+      });
     });
   }
 
-  Future<void> _reloadTasks() async {
+  @override
+  void dispose() {
+    _realtimeSubscription?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _reloadTasks({bool silent = false}) async {
     final driverId = context.read<AuthProvider>().currentUser?.id;
     if (driverId == null) return;
-    await context.read<DriverTaskProvider>().loadTasks(driverId);
+    await context.read<DriverTaskProvider>().loadTasks(
+          driverId,
+          silent: silent,
+        );
   }
 
   void _openTasksWithFilter(DriverTaskStatusFilter filter) {
@@ -108,7 +135,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
     if (!mounted) return;
 
     if (ok) {
-      auth.refreshCurrentUser();
+      await auth.refreshCurrentUser();
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(

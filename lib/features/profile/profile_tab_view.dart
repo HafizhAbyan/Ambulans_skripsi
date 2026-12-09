@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/config/app_config.dart';
+import '../../core/config/demo_control_service.dart';
 import '../../core/constants/app_enums.dart';
+import '../admin/admin_provider.dart';
 import '../auth/auth_provider.dart';
 
 class ProfileTabView extends StatelessWidget {
@@ -108,6 +111,8 @@ class ProfileTabView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+    final config = context.watch<AppConfig>();
+    final demoControl = context.watch<DemoControlService>();
     final user = auth.currentUser;
     final ward = auth.currentWard;
     final theme = Theme.of(context);
@@ -268,14 +273,20 @@ class ProfileTabView extends StatelessWidget {
                   onTap: () => _showGuideDialog(context),
                 ),
                 const Divider(height: 1),
-                const ListTile(
-                  leading: Icon(Icons.local_hospital_outlined),
-                  title: Text('Tentang Aplikasi'),
-                  subtitle: Text('RSUD Ambulans Monitor • v1.0.0 (Internal RSUD)'),
+                ListTile(
+                  leading: const Icon(Icons.local_hospital_outlined),
+                  title: const Text('Tentang Aplikasi'),
+                  subtitle: Text(
+                    'RSUD Ambulans Monitor • v1.0.0 (${config.modeLabel})',
+                  ),
                 ),
               ],
             ),
           ),
+          if (user.role == UserRole.admin && demoControl.canReset) ...[
+            const SizedBox(height: 12),
+            _DemoResetCard(onResetDemoData: demoControl.onResetDemoData!),
+          ],
           const SizedBox(height: 20),
           OutlinedButton.icon(
             onPressed: () => _confirmLogout(context),
@@ -383,6 +394,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
   final _newController = TextEditingController();
   final _confirmController = TextEditingController();
   String? _submitError;
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -392,14 +404,24 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
     super.dispose();
   }
 
-  void _submit() {
-    if (!_formKey.currentState!.validate()) return;
-    final error = context.read<AuthProvider>().changePassword(
+  Future<void> _submit() async {
+    if (_isSubmitting || !_formKey.currentState!.validate()) return;
+    setState(() {
+      _isSubmitting = true;
+      _submitError = null;
+    });
+
+    final error = await context.read<AuthProvider>().changePassword(
           currentPassword: _currentController.text,
           newPassword: _newController.text,
         );
+    if (!mounted) return;
+
     if (error != null) {
-      setState(() => _submitError = error);
+      setState(() {
+        _isSubmitting = false;
+        _submitError = error;
+      });
       return;
     }
 
@@ -473,15 +495,146 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
           child: const Text('Batal'),
         ),
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
-          onPressed: _submit,
-          child: const Text('Simpan'),
+          onPressed: _isSubmitting ? null : _submit,
+          child: _isSubmitting
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Text('Simpan'),
         ),
       ],
+    );
+  }
+}
+
+class _DemoResetCard extends StatefulWidget {
+  const _DemoResetCard({required this.onResetDemoData});
+
+  final Future<void> Function() onResetDemoData;
+
+  @override
+  State<_DemoResetCard> createState() => _DemoResetCardState();
+}
+
+class _DemoResetCardState extends State<_DemoResetCard> {
+  bool _isResetting = false;
+
+  Future<void> _confirmAndReset() async {
+    if (_isResetting) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Reset Data Demo Cloud?'),
+          content: const Text(
+            'Seluruh pesanan, pesan chat, unit ambulans, bangsal, dan akun pengguna di database demo akan dikembalikan ke kondisi awal presentasi.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Ya, Reset Sekarang'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isResetting = true);
+    try {
+      await widget.onResetDemoData();
+      if (!mounted) return;
+      await Future.wait([
+        context.read<AdminProvider>().loadAll(),
+        context.read<AuthProvider>().refreshCurrentUser(),
+      ]);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Data demo berhasil dikembalikan ke kondisi awal.'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal mereset data demo: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isResetting = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.cloud_sync_outlined,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  'Kontrol Demo Cloud',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Gunakan tombol ini setelah gladi bersih atau percobaan audiens agar seluruh skenario demo kembali bersih.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: Colors.grey.shade700,
+              ),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _isResetting ? null : _confirmAndReset,
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(44),
+              ),
+              icon: _isResetting
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.restart_alt),
+              label: Text(
+                _isResetting
+                    ? 'Sedang Mereset Data...'
+                    : 'Reset Data Demo ke Kondisi Awal',
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

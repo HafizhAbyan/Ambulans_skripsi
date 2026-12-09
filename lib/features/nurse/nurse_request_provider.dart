@@ -142,17 +142,24 @@ class NurseRequestProvider extends ChangeNotifier {
         await chatRepository.getLatestMessages(chatIds);
   }
 
-  Future<void> loadRequests(String wardId) async {
-    _isLoading = true;
-    _errorMessage = null;
-    notifyListeners();
+  Future<void> loadRequests(String wardId, {bool silent = false}) async {
+    if (!silent) {
+      _isLoading = true;
+      _errorMessage = null;
+      notifyListeners();
+    }
 
     try {
       await _syncRequestsAndPreviews(wardId);
+      if (silent) _errorMessage = null;
     } catch (e) {
-      _errorMessage = 'Gagal memuat daftar pesanan: $e';
+      if (!silent) {
+        _errorMessage = 'Gagal memuat daftar pesanan: $e';
+      }
     } finally {
-      _isLoading = false;
+      if (!silent) {
+        _isLoading = false;
+      }
       notifyListeners();
     }
   }

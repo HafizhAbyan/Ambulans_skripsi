@@ -22,17 +22,24 @@ class ChatProvider extends ChangeNotifier {
 
   String? get errorMessage => _errorMessage;
 
-  Future<void> loadMessages(String requestId) async {
-    _isLoading = true;
-    _errorMessage = null;
-    notifyListeners();
+  Future<void> loadMessages(String requestId, {bool silent = false}) async {
+    if (!silent) {
+      _isLoading = true;
+      _errorMessage = null;
+      notifyListeners();
+    }
 
     try {
       _messages = await chatRepository.getMessages(requestId);
+      if (silent) _errorMessage = null;
     } catch (e) {
-      _errorMessage = 'Gagal memuat riwayat pesan: $e';
+      if (!silent) {
+        _errorMessage = 'Gagal memuat riwayat pesan: $e';
+      }
     } finally {
-      _isLoading = false;
+      if (!silent) {
+        _isLoading = false;
+      }
       notifyListeners();
     }
   }

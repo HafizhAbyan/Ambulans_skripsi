@@ -308,17 +308,24 @@ class AdminProvider extends ChangeNotifier {
     return requestRepository.findUnitById(unitId);
   }
 
-  Future<void> loadAll() async {
-    _isLoading = true;
-    _errorMessage = null;
-    notifyListeners();
+  Future<void> loadAll({bool silent = false}) async {
+    if (!silent) {
+      _isLoading = true;
+      _errorMessage = null;
+      notifyListeners();
+    }
 
     try {
       await _syncAllFromRepositories();
+      if (silent) _errorMessage = null;
     } catch (e) {
-      _errorMessage = _formatError(e);
+      if (!silent) {
+        _errorMessage = _formatError(e);
+      }
     } finally {
-      _isLoading = false;
+      if (!silent) {
+        _isLoading = false;
+      }
       notifyListeners();
     }
   }
